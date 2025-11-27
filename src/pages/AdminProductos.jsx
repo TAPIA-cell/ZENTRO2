@@ -201,26 +201,30 @@ export default function AdminProductos() {
   // ======================================================
   // RESOLVER URL SOLUCIÓN DEFINITIVA 🔥
   // ======================================================
-  const resolverURL = (img) => {
-    if (!img) return "https://via.placeholder.com/100?text=IMG";
+ // ======================================================
+// RESOLVER URL — 100% SIN HTTPS, SIN BASE_URL, SIN HOST
+// ======================================================
+const resolverURL = (img) => {
+  if (!img) return "/img/placeholder.jpg";
 
-    // Si es URL completa
-    if (img.startsWith("http")) return img;
+  // Si ya es una URL completa http:// → respetarla
+  if (img.startsWith("http://")) return img;
 
-    // Si ya viene con /img/ → OK
-    if (img.startsWith("/img/")) return BASE_URL + img;
+  // Si comienza con /img/ → usarla tal cual
+  if (img.startsWith("/img/")) return img;
 
-    // Si viene "img/archivo.webp"
-    if (img.startsWith("img/")) return `${BASE_URL}/${img}`;
+  // Si viene como img/archivo.jpg → convertir a /img/archivo.jpg
+  if (img.startsWith("img/")) return "/" + img;
 
-    // Cleanup de rutas heredadas
-    const limpio = img
-      .replace("backend/public/", "")
-      .replace("public/", "")
-      .replace(/^\/+/, "");
+  // Limpiar rutas heredadas del backend
+  const limpio = img
+    .replace("backend/public/", "")
+    .replace("public/", "")
+    .replace(/^\/+/, "");
 
-    return `${BASE_URL}/img/${limpio}`;
-  };
+  return "/img/" + limpio;
+};
+
 
   // ======================================================
   // ELIMINAR PRODUCTO

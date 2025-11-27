@@ -16,16 +16,26 @@ export default function BlogDetalle() {
   // 🖼 FUNCIÓN ROBUSTA PARA IMÁGENES
   // =========================================================
   const imagenSegura = (src) => {
-    if (!src || src.trim() === "") return PLACEHOLDER;
+  if (!src || src.trim() === "") return PLACEHOLDER;
 
-    // Imágenes externas
-    if (src.startsWith("http")) return src;
+  // Si es URL completa, usar tal cual
+  if (src.startsWith("http://")) return src;
 
-    // Imagen cargada por upload en /img/archivo.jpg
-    if (src.startsWith("/img/")) return `${API_BASE}${src}`;
+  // Si viene con /img/archivo.jpg → usarla tal cual (sin dominio)
+  if (src.startsWith("/img/")) return src;
 
-    return PLACEHOLDER;
-  };
+  // Si viene como img/archivo.jpg → normalizar
+  if (src.startsWith("img/")) return "/" + src;
+
+  // Si viene con basura como "public/img/..." → limpiar
+  const limpio = src
+    .replace(/^\/+/, "")
+    .replace("public/", "")
+    .replace("backend/", "");
+
+  return "/img/" + limpio;
+};
+
 
   const fechaLinda = (f) =>
     new Date(f).toLocaleDateString("es-CL", {

@@ -5,7 +5,9 @@ import db from "../database.js";
 
 const router = Router();
 
-// Normaliza imágenes si vienen como JSON string o array
+// ============================================================
+// 🖼 Normalizar imágenes + convertirlas a URL completa
+// ============================================================
 function normalizarImagenes(imagenes) {
   if (!imagenes) return [];
 
@@ -19,17 +21,25 @@ function normalizarImagenes(imagenes) {
   }
 }
 
-// ===============================
+function construirUrlImagenes(req, imagenesArray) {
+  const host = `${req.protocol}://${req.get("host")}`;
+  return imagenesArray.map(img => `${host}/img/${img}`);
+}
+
+// ============================================================
 // GET TODOS LOS PRODUCTOS
-// ===============================
+// ============================================================
 router.get("/", async (req, res) => {
   try {
     const [rows] = await db.query("SELECT * FROM productos");
 
-    const productos = rows.map((p) => ({
-      ...p,
-      imagenes: normalizarImagenes(p.imagenes)
-    }));
+    const productos = rows.map((p) => {
+      const imgs = normalizarImagenes(p.imagenes);
+      return {
+        ...p,
+        imagenes: construirUrlImagenes(req, imgs)
+      };
+    });
 
     res.json(productos);
   } catch (err) {
@@ -37,13 +47,13 @@ router.get("/", async (req, res) => {
   }
 });
 
-// ===============================
-// GET UN PRODUCTO POR ID
-// ===============================
+// ============================================================
+// GET PRODUCTO POR ID
+// ============================================================
 router.get("/:id", async (req, res) => {
   try {
     const [rows] = await db.query(
-      "SELECT * FROM productos WHERE id = ?",
+      "SELECT * FROM productos WHERE id=?",
       [req.params.id]
     );
 
@@ -52,7 +62,9 @@ router.get("/:id", async (req, res) => {
     }
 
     const producto = rows[0];
-    producto.imagenes = normalizarImagenes(producto.imagenes);
+    const imgs = normalizarImagenes(producto.imagenes);
+
+    producto.imagenes = construirUrlImagenes(req, imgs);
 
     res.json(producto);
   } catch (err) {
@@ -60,9 +72,9 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-// ===============================
+// ============================================================
 // CREAR PRODUCTO
-// ===============================
+// ============================================================
 router.post("/", authRequired, adminOnly, async (req, res) => {
   try {
     let { nombre, precio, descripcion, stock, imagenes } = req.body;
@@ -94,9 +106,9 @@ router.post("/", authRequired, adminOnly, async (req, res) => {
   }
 });
 
-// ===============================
+// ============================================================
 // ACTUALIZAR PRODUCTO
-// ===============================
+// ============================================================
 router.put("/:id", authRequired, adminOnly, async (req, res) => {
   try {
     const { id } = req.params;
@@ -125,15 +137,12 @@ router.put("/:id", authRequired, adminOnly, async (req, res) => {
   }
 });
 
-// ===============================
+// ============================================================
 // ELIMINAR PRODUCTO
-// ===============================
+// ============================================================
 router.delete("/:id", authRequired, adminOnly, async (req, res) => {
   try {
-    const { id } = req.params;
-
-    await db.query("DELETE FROM productos WHERE id=?", [id]);
-
+    await db.query("DELETE FROM productos WHERE id=?", [req.params.id]);
     res.json({ ok: true });
   } catch (err) {
     console.error("Error eliminando producto:", err);

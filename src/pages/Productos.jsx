@@ -3,12 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { CartContext } from "../context/CartContext.jsx";
 import { AuthContext } from "../context/AuthContext.jsx";
 
-// Toast bonito y mejorado
+// Toast bonito
 const Toast = ({ mensaje, onClose }) => (
   <div className="toast-container position-fixed bottom-0 end-0 p-4" style={{ zIndex: 2000 }}>
     <div className="toast show text-white bg-success shadow-lg">
       <div className="toast-body d-flex justify-content-between align-items-center">
-        <span>{mensaje}</span>
+        {mensaje}
         <button className="btn-close btn-close-white" onClick={onClose}></button>
       </div>
     </div>
@@ -27,35 +27,41 @@ function Productos() {
   const navigate = useNavigate();
 
   const BACKEND_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-  const BASE_URL = BACKEND_URL.replace("/api", "");
 
   // ======================================================
-  // 🔧 Resolver URLs de imágenes (100% seguro)
+  // 🔧 Resolución robusta de URLs de imágenes
   // ======================================================
-  const resolverURL = (img) => {
-    if (!img) return "/img/placeholder.jpg";
+ const resolverURL = (img) => {
+  if (!img) return "/img/placeholder.jpg";
 
-    if (img.startsWith("http")) return img;
-    if (img.startsWith("/img/")) return BASE_URL + img;
-    if (img.startsWith("img/")) return BASE_URL + "/" + img;
+  // Si ya trae una ruta válida, la usamos tal cual sin tocar nada
+  if (img.startsWith("/img/")) return img;
+  if (img.startsWith("img/")) return "/" + img;
 
-    const limpio = img
-      .replace("backend/public/", "")
-      .replace("public/", "")
-      .replace(/^\/+/, "");
+  // Imagen cruda → convertirla a carpeta /img/
+  const limpio = img.replace(/^\/+/, "").replace("public/", "").replace("backend/", "");
 
-    return BASE_URL + "/img/" + limpio;
-  };
+  return "/img/" + limpio;
+};
 
   // ======================================================
   // CARGAR PRODUCTOS
   // ======================================================
   useEffect(() => {
     setCargando(true);
+
     fetch(`${BACKEND_URL}/productos`)
       .then((res) => res.json())
       .then((data) => {
-        setProductos(Array.isArray(data) ? data : []);
+        if (!Array.isArray(data)) return setProductos([]);
+
+        // Garantizar imágenes válidas
+        const normalizados = data.map((p) => ({
+          ...p,
+          imagenes: Array.isArray(p.imagenes) ? p.imagenes : [],
+        }));
+
+        setProductos(normalizados);
       })
       .catch((err) => console.error("Error cargando catálogo:", err))
       .finally(() => setCargando(false));
@@ -69,17 +75,20 @@ function Productos() {
       p.nombre.toLowerCase().includes(busqueda.toLowerCase())
     );
 
-    if (orden === "precioAsc") {
-      resultado.sort((a, b) => a.precio - b.precio);
-    } else if (orden === "precioDesc") {
-      resultado.sort((a, b) => b.precio - a.precio);
+    switch (orden) {
+      case "precioAsc":
+        resultado.sort((a, b) => a.precio - b.precio);
+        break;
+      case "precioDesc":
+        resultado.sort((a, b) => b.precio - a.precio);
+        break;
     }
 
     return resultado;
   }, [productos, busqueda, orden]);
 
   // ======================================================
-  // MANEJAR AGREGAR AL CARRITO
+  // AGREGAR AL CARRITO
   // ======================================================
   const handleAgregar = (producto) => {
     if (!isLogged()) {
@@ -130,39 +139,36 @@ function Productos() {
       {/* Loader */}
       {cargando ? (
         <div className="text-center py-5">
-          <div className="spinner-border text-primary" role="status"></div>
+          <div className="spinner-border text-primary"></div>
           <p className="mt-2 text-muted">Cargando catálogo...</p>
         </div>
       ) : (
         <div className="row g-4">
           {productosFiltrados.length === 0 ? (
             <div className="col-12 text-center text-muted py-5">
-              <h4 className="mb-3">😕</h4>
+              <h4>😕</h4>
               No encontramos productos que coincidan con tu búsqueda.
             </div>
           ) : (
             productosFiltrados.map((p) => {
               const hayStock = p.stock > 0;
-              const imagenPrincipal =
-                p.imagenes && p.imagenes.length > 0
-                  ? resolverURL(p.imagenes[0])
-                  : "/img/placeholder.jpg";
+              const primeraImg = p.imagenes.length > 0
+                ? resolverURL(p.imagenes[0])
+                : "/img/placeholder.jpg";
 
               return (
                 <div className="col-sm-6 col-md-4 col-lg-3" key={p.id}>
                   <div className="card h-100 border-0 shadow-sm product-card rounded-3 overflow-hidden">
 
-                    {/* Badge AGOTADO */}
                     {!hayStock && (
                       <span className="badge bg-danger position-absolute top-0 end-0 m-2 shadow">
                         AGOTADO
                       </span>
                     )}
 
-                    {/* Imagen */}
                     <div className="product-img-container">
                       <img
-                        src={imagenPrincipal}
+                        src={primeraImg}
                         alt={p.nombre}
                         className="product-img"
                         onError={(e) => (e.target.src = "/img/placeholder.jpg")}
@@ -201,20 +207,16 @@ function Productos() {
       )}
 
       {/* Toast */}
-      {mensajeToast && (
-        <Toast mensaje={mensajeToast} onClose={() => setMensajeToast(null)} />
-      )}
+      {mensajeToast && <Toast mensaje={mensajeToast} onClose={() => setMensajeToast(null)} />}
 
-      {/* Estilos mejorados */}
       <style>{`
         .product-img-container {
           height: 230px;
-          background: #fff;
           display: flex;
           align-items: center;
           justify-content: center;
           overflow: hidden;
-          position: relative;
+          background: #fff;
         }
         .product-img {
           height: 100%;

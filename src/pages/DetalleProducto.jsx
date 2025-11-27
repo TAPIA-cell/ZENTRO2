@@ -33,18 +33,17 @@ function DetalleProducto() {
   // resolverURL — MISMA FUNCIÓN PRO QUE USA TU ADMIN
   // ======================================================
   const resolverURL = (img) => {
-    if (!img) return "/img/placeholder.jpg";
-    if (img.startsWith("http")) return img;
-    if (img.startsWith("/img/")) return BASE_URL + img;
-    if (img.startsWith("img/")) return BASE_URL + "/" + img;
+  if (!img) return "/img/placeholder.jpg";
 
-    const limpio = img
-      .replace("backend/public/", "")
-      .replace("public/", "")
-      .replace(/^\/+/, "");
+  // Si ya trae una ruta válida, la usamos tal cual sin tocar nada
+  if (img.startsWith("/img/")) return img;
+  if (img.startsWith("img/")) return "/" + img;
 
-    return BASE_URL + "/img/" + limpio;
-  };
+  // Imagen cruda → convertirla a carpeta /img/
+  const limpio = img.replace(/^\/+/, "").replace("public/", "").replace("backend/", "");
+
+  return "/img/" + limpio;
+};
 
   // ======================================================
   // Cargar producto con AbortController

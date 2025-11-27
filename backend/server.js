@@ -1,69 +1,54 @@
-// backend/server.js
 import express from "express";
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
 import "./database.js";
 
-// Importar rutas
-import uploadRoutes from "./routes/upload.js";
+// IMPORTS
 import productosRoutes from "./routes/productos.js";
 import blogsRoutes from "./routes/blogs.js";
 import authRoutes from "./routes/auth.js";
 import usuariosRoutes from "./routes/usuarios.js";
 import carritoRoutes from "./routes/carrito.js";
 import ventasRoutes from "./routes/ventas.js";
-import contactoRoutes from "./routes/contacto.js";
 
-// Para __dirname en ES Modules
+// NECESARIO PARA __dirname en ES Modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Crear app
 const app = express();
+
+// 🚀 PUERTO CONFIGURABLE PARA DEPLOY
 const PUERTO = process.env.PORT || 3000;
 
-// CORS optimizado
-app.use(
-  cors({
-    origin: "*", // Puedes poner: "https://tuprojecto.vercel.app"
-    methods: ["GET", "POST", "PUT", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  })
-);
-
+// Middlewares
+app.use(cors());
 app.use(express.json());
 
-// 🟢 Servir imágenes desde la carpeta correcta
-// Esto funciona SIEMPRE sin hardcodear rutas absolutas
-app.use("/img", express.static(path.join(__dirname, "public", "img")));
+// =======================================================================
+// 🔥 SERVIR IMÁGENES DE /public/img (IMPORTANTE)
+// =======================================================================
+// Si estás en backend/, esto apunta a:  ../public/img
+app.use("/img", express.static(path.join(__dirname, "../public/img")));
 
-// Rutas API
-app.use("/api/upload", uploadRoutes);
-app.use("/api/productos", productosRoutes);
+
+// =======================================================================
+// 🔥 RUTAS DE LA API
+// =======================================================================
 app.use("/api/ventas", ventasRoutes);
+app.use("/api/productos", productosRoutes);
 app.use("/api/blogs", blogsRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/usuarios", usuariosRoutes);
 app.use("/api/carrito", carritoRoutes);
-app.use("/api/contacto", contactoRoutes);
 
-// 🔵 Healthcheck
+// TEST
 app.get("/", (req, res) => {
-  res.send("API Zentro funcionando en la nube ☁️");
+  res.send("API Zentro funcionando ✅");
 });
 
-// 🛑 Manejo de errores global (evita caídas silenciosas)
-app.use((err, req, res, next) => {
-  console.error("❌ Error interno:", err);
-  res.status(500).json({
-    ok: false,
-    mensaje: "Error interno del servidor",
-    detalle: err.message,
-  });
-});
-
-// Iniciar servidor
+// Servidor
 app.listen(PUERTO, () => {
-  console.log(`🚀 Backend Zentro corriendo en puerto ${PUERTO}`);
+  console.log(`🚀 Servidor Zentro Backend escuchando en puerto ${PUERTO}`);
+  console.log("📂 Imágenes servidas desde:", path.join(__dirname, "../public/img"));
 });
